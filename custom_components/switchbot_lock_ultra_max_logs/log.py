@@ -34,7 +34,8 @@ RECORD_LENGTH = 14
 # Of a credential: the keypad, the kind and the number. The flag after it says nothing about whose it is.
 KEY_LENGTH = 6
 
-SAME_SECONDS = 10
+# One opening can be two records: the credential was recognised, and then the door was opened. They are this close together.
+PAIR_SECONDS = 15
 
 
 class LogError(Exception):
@@ -73,14 +74,49 @@ def kind_of(credential: str) -> str:
 
 
 def merged(openings: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The openings of both, newest first. The lock can write one opening twice, a few seconds apart; the first one stays."""
-    result: list[dict[str, Any]] = []
+    """The openings of both, newest first. What was read again is in there once."""
+    every = {(o["timestamp"], o["credential"]): o for o in openings + more}
+    return [every[key] for key in sorted(every, reverse=True)]
 
-    for opening in sorted(openings + more, key=lambda o: o["timestamp"]):
-        if not any(
-            o["credential"] == opening["credential"] and opening["timestamp"] - o["timestamp"] <= SAME_SECONDS for o in result[-3:]
-        ):
-            result.append(opening)
+
+def openings_of(records: list[bytes], whole: bool) -> list[dict[str, Any]]:
+    """The openings in records that are newest first.
+
+    Recognised and opened make one opening, at the time of the first. Someone who does it twice in a few seconds has two of each, or
+    is recognised twice, and that stays two openings.
+
+    Whole is whether nothing older was left unread. Otherwise the start of the oldest opening can be missing, and then it is left out.
+    """
+    result: list[dict[str, Any]] = []
+    # Recognised, and not yet opened with.
+    waiting: list[dict[str, Any]] = []
+    start = time_of(records[-1]) if records else 0
+
+    for record in reversed(records):
+        if (opening := opening_of(record)) is None:
+            continue
+
+        if record[5] == PHASE_VERIFIED:
+            waiting.append(opening)
+        else:
+            first = next(
+                (
+                    o
+                    for o in waiting
+                    if o["credential"][:KEY_LENGTH] == opening["credential"][:KEY_LENGTH]
+                    and 0 <= opening["timestamp"] - o["timestamp"] <= PAIR_SECONDS
+                ),
+                None,
+            )
+
+            if first is not None:
+                waiting.remove(first)
+                continue
+
+            if not whole and opening["timestamp"] - start <= PAIR_SECONDS:
+                continue
+
+        result.append(opening)
 
     return result[::-1]
 

@@ -101,7 +101,7 @@ The diagnostic sensor *Bluetooth connection* is on from the first attempt to con
 
 ### Good to know
 
-The lock can log one opening twice, a few seconds apart; only the first is kept.
+One opening can be two records in the lock: the credential was recognised, and then the door was opened. These are told as one opening. Someone who opens the door twice within a few seconds is in the log twice.
 
 A number that you give to someone else later also changes who is shown at its older openings.
 

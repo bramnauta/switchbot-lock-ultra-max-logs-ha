@@ -40,7 +40,7 @@ from .const import (
     SERVICE_READ,
     SERVICE_SET_PERSON,
 )
-from .log import KEY_LENGTH, READ_NEXT, SET_CURSOR, LogError, key_of, kind_of, merged, opening_of, record_of, time_of
+from .log import PAIR_SECONDS, KEY_LENGTH, READ_NEXT, SET_CURSOR, LogError, key_of, kind_of, merged, openings_of, record_of, time_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -455,7 +455,8 @@ async def _read(
         model=SwitchbotModel.LOCK_ULTRA_MAX,
         retry_count=1,
     )
-    found: list[dict[str, Any]] = []
+    records: list[bytes] = []
+    complete = False
     newest: int | None = None
     before: int | None = None
     started = time.monotonic()
@@ -476,8 +477,10 @@ async def _read(
                     if record is not None and newest is None:
                         newest = time_of(record)
 
-                    if record is None or time_of(record) < since:
-                        return found, True, newest
+                    # A bit further, for an opening that began just before.
+                    if record is None or time_of(record) < since - PAIR_SECONDS:
+                        complete = True
+                        break
 
                     if before is not None and time_of(record) > before + CLOCK_SECONDS:
                         _LOGGER.debug("The log began again, probably after a new connection")
@@ -485,17 +488,16 @@ async def _read(
 
                     before = time_of(record)
 
-                    if (opening := opening_of(record)) is not None:
-                        found.append(opening)
+                    records.append(record)
         except TimeoutError:
             _LOGGER.debug("Stopped reading after %s seconds", seconds)
         except Exception:  # noqa: BLE001 - Bluetooth fails in many ways, and what was read is worth keeping.
-            if not found:
+            if not records:
                 raise
 
             _LOGGER.warning("The reading stopped halfway; what was read is kept", exc_info=True)
 
-        return found, False, newest
+        return [o for o in openings_of(records, complete) if o["timestamp"] >= since], complete, newest
     finally:
         try:
             async with asyncio.timeout(DISCONNECT_SECONDS):
