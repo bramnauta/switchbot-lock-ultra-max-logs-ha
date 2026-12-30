@@ -3,14 +3,44 @@
     "step": {
       "user": {
         "title": "SwitchBot Lock Ultra Max Logs",
-        "description": "Copies the key of the lock once from the SwitchBot Bluetooth integration, which you can disable afterwards. There is only a connection with the lock while its log is being read.",
+        "description": "Choose the lock. There is only a connection with the lock while its log is being read.",
         "data": {
-          "lock": "Lock"
+          "address": "Lock"
+        }
+      },
+      "key": {
+        "title": "Key of the lock",
+        "description": "Reading the log takes the key of the lock, which is in your SwitchBot account.",
+        "menu_options": {
+          "account": "Log in to SwitchBot and fetch the key",
+          "manual": "Enter the key yourself"
+        }
+      },
+      "account": {
+        "title": "Log in to SwitchBot",
+        "description": "This account is used once, to fetch the key of the lock. The login is not kept. If you sign in with Google or Apple, your account may have no password; enter the key yourself then.",
+        "data": {
+          "username": "Email address",
+          "password": "Password"
+        }
+      },
+      "manual": {
+        "title": "Enter the key",
+        "description": "This connects with the lock for a moment, to check the key.",
+        "data": {
+          "key_id": "Key ID",
+          "encryption_key": "Encryption key"
         }
       }
     },
+    "error": {
+      "invalid_auth": "Logging in to SwitchBot failed. Check the email address and the password.",
+      "no_key": "SwitchBot did not give the key. Does the lock belong to this account? Otherwise try again later.",
+      "invalid_key": "The key is not right.",
+      "cannot_connect": "The lock is not within reach of Bluetooth. Try again."
+    },
     "abort": {
-      "no_lock": "No Lock Ultra Max found in the SwitchBot Bluetooth integration. Add the lock (not the keypad) there first.",
+      "no_lock": "No Lock Ultra Max found over Bluetooth. Is Bluetooth on in Home Assistant (with active scanning), and is the lock near?",
       "single_instance_allowed": "The lock has already been added.",
       "already_configured": "The lock has already been added."
     }

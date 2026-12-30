@@ -3,14 +3,44 @@
     "step": {
       "user": {
         "title": "SwitchBot Lock Ultra Max Logs",
-        "description": "Neemt de sleutel van het slot één keer over uit de integratie SwitchBot Bluetooth. Die mag je daarna uitschakelen. Er is alleen verbinding met het slot op het moment dat het logboek wordt gelezen.",
+        "description": "Kies het slot. Er is alleen verbinding met het slot op het moment dat het logboek wordt gelezen.",
         "data": {
-          "lock": "Slot"
+          "address": "Slot"
+        }
+      },
+      "key": {
+        "title": "Sleutel van het slot",
+        "description": "Om het logboek te lezen is de sleutel van het slot nodig. Die staat in je SwitchBot-account.",
+        "menu_options": {
+          "account": "Inloggen bij SwitchBot en de sleutel ophalen",
+          "manual": "Sleutel zelf invullen"
+        }
+      },
+      "account": {
+        "title": "Inloggen bij SwitchBot",
+        "description": "Met dit account wordt één keer de sleutel van het slot opgehaald. De inloggegevens worden niet bewaard. Log je in met Google of Apple, dan heeft je account misschien geen wachtwoord; vul de sleutel dan zelf in.",
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        }
+      },
+      "manual": {
+        "title": "Sleutel invullen",
+        "description": "Er wordt even verbinding gemaakt met het slot om de sleutel te controleren.",
+        "data": {
+          "key_id": "Sleutel-ID",
+          "encryption_key": "Sleutel"
         }
       }
     },
+    "error": {
+      "invalid_auth": "Inloggen bij SwitchBot is niet gelukt. Controleer het e-mailadres en het wachtwoord.",
+      "no_key": "SwitchBot gaf de sleutel niet. Is het slot van dit account? Probeer het anders later nog eens.",
+      "invalid_key": "De sleutel klopt niet.",
+      "cannot_connect": "Het slot is niet bereikbaar via Bluetooth. Probeer het nog eens."
+    },
     "abort": {
-      "no_lock": "Geen Lock Ultra Max gevonden in de integratie SwitchBot Bluetooth. Voeg het slot (niet het keypad) daar eerst toe.",
+      "no_lock": "Geen Lock Ultra Max gevonden via Bluetooth. Staat Bluetooth in Home Assistant aan (met actief scannen) en is het slot in de buurt?",
       "single_instance_allowed": "Het slot is al toegevoegd.",
       "already_configured": "Het slot is al toegevoegd."
     }

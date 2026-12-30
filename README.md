@@ -18,11 +18,14 @@ In Home Assistant: *Settings > Marketplace*, add `https://github.com/bramnauta/s
 
 ## Setup
 
-You need Bluetooth in Home Assistant (an adapter or a proxy that allows active connections) within reach of the lock.
+You need Bluetooth in Home Assistant (an adapter or a proxy that allows active connections) within reach of the lock. The official *SwitchBot Bluetooth* integration is not needed.
 
-1. Add the **lock**, not the keypad, to the official *SwitchBot Bluetooth* integration.
-2. *Settings > Devices & services > Add integration > SwitchBot Lock Ultra Max Logs*, and choose the lock. Its key is copied once.
-3. **Disable** the lock in *SwitchBot Bluetooth* (three dots > *Disable*) if the keypad suffers from the connection. Do not delete it if you may want to add the lock here again.
+1. *Settings > Devices & services > Add integration > SwitchBot Lock Ultra Max Logs*, and choose the lock.
+2. Get its key, in one of two ways:
+   - **Log in to SwitchBot**: the login is used once to fetch the key, and is not kept. An account that signs in with Google or Apple may have no password.
+   - **Enter the key yourself**: the key ID and encryption key, if you already have them. The lock is asked whether they are right.
+
+If the lock is in *SwitchBot Bluetooth* already, its key is copied from there and there is no second step. That integration stays connected with the lock; disable the lock there if the keypad suffers from it.
 
 ## Use
 

@@ -2,7 +2,7 @@
 
 DOMAIN = "switchbot_lock_ultra_max_logs"
 
-# The official SwitchBot Bluetooth integration, and the names under which it keeps the key of a lock.
+# The official SwitchBot Bluetooth integration, which may already have the key, and the names it uses.
 SWITCHBOT_DOMAIN = "switchbot"
 CONF_KEY_ID = "key_id"
 CONF_ENCRYPTION_KEY = "encryption_key"
