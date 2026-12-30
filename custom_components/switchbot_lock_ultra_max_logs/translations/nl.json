@@ -48,17 +48,29 @@
   "services": {
     "read": {
       "name": "Logboek lezen",
-      "description": "Leest de vingerafdrukken uit het logboek van het slot. Het antwoord komt als event switchbot_lock_ultra_max_logs_read.",
+      "description": "Leest uit het logboek van het slot wie de deur opende met het keypad. Het antwoord komt als event switchbot_lock_ultra_max_logs_read.",
       "fields": {
         "request_id": {
           "name": "Kenmerk",
-          "description": "Staat ook in het event."
+          "description": "Niet verplicht. Staat ook in het event."
         },
         "since": {
           "name": "Vanaf",
-          "description": "Unix-tijd in seconden tot waar wordt teruggelezen."
+          "description": "Unix-tijd in seconden tot waar wordt teruggelezen. Zonder: sinds de vorige keer, of anders een dag."
         }
       }
+    }
+  },
+  "entity": {
+    "button": {
+      "read_log": {
+        "name": "Logboek lezen"
+      }
+    }
+  },
+  "exceptions": {
+    "read_failed": {
+      "message": "Het logboek van het slot kon niet worden gelezen. Is het slot binnen bereik van Bluetooth?"
     }
   }
 }

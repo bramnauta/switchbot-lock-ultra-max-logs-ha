@@ -17,7 +17,17 @@ ACCEPTED = (1, 6)
 PHASE_COMPLETED = 1
 PHASE_VERIFIED = 2
 SOURCE_KEYPAD = 0x0F
-CREDENTIAL_FINGERPRINT = 0x03
+
+# How someone opened the door at the keypad. The first three were seen in the log of a lock. For a face and a palm that is not so: the
+# keypad sends 0x04, 0x08, 0x0C, 0x18 and 0x20 to the lock for these five, which is four times the number in the log for the first three.
+KINDS = {
+    0x01: "pin",
+    0x02: "nfc",
+    0x03: "fingerprint",
+    0x06: "face",
+    0x08: "palm",
+}
+KIND_UNKNOWN = "unknown"
 
 RECORD_LENGTH = 14
 
@@ -47,17 +57,14 @@ def time_of(record: bytes) -> int:
     return int.from_bytes(record[:4], "big")
 
 
-def fingerprint_of(record: bytes) -> dict[str, Any] | None:
-    """The fingerprint that opened the door, or None when the record is about something else.
+def opening_of(record: bytes) -> dict[str, Any] | None:
+    """How the door was opened at the keypad, or None when the record is about something else.
 
-    The keypad, the number and the flag together are the id: whether the flag belongs to the number is not known, and taking one
-    finger for another would be worse than missing it.
+    The credential is the keypad, the kind, the number and the flag together: whether the flag belongs to the number is not known, and
+    taking one person for another would be worse than missing them. A kind that is not known is told all the same. The lock does not
+    keep the digits of a code, only its number.
     """
-    if (
-        record[5] not in (PHASE_COMPLETED, PHASE_VERIFIED)
-        or record[6] != SOURCE_KEYPAD
-        or record[9] != CREDENTIAL_FINGERPRINT
-    ):
+    if record[5] not in (PHASE_COMPLETED, PHASE_VERIFIED) or record[6] != SOURCE_KEYPAD or record[9] == 0:
         return None
 
-    return {"timestamp": time_of(record), "fingerprint": record[8:12].hex()}
+    return {"timestamp": time_of(record), "kind": KINDS.get(record[9], KIND_UNKNOWN), "credential": record[8:12].hex()}

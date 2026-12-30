@@ -1,12 +1,12 @@
 read:
   fields:
     request_id:
-      required: true
+      required: false
       example: "test"
       selector:
         text:
     since:
-      required: true
+      required: false
       example: 1798617600
       selector:
         number:

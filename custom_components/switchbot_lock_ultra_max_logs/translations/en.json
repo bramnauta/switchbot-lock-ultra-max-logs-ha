@@ -48,17 +48,29 @@
   "services": {
     "read": {
       "name": "Read log",
-      "description": "Reads the fingerprints from the log of the lock. The answer comes as the event switchbot_lock_ultra_max_logs_read.",
+      "description": "Reads who opened the door at the keypad from the log of the lock. The answer comes as the event switchbot_lock_ultra_max_logs_read.",
       "fields": {
         "request_id": {
           "name": "Request",
-          "description": "Is in the event too."
+          "description": "Optional. Is in the event too."
         },
         "since": {
           "name": "Since",
-          "description": "Unix time in seconds to read back to."
+          "description": "Unix time in seconds to read back to. Without it: since the previous reading, or else a day."
         }
       }
+    }
+  },
+  "entity": {
+    "button": {
+      "read_log": {
+        "name": "Read log"
+      }
+    }
+  },
+  "exceptions": {
+    "read_failed": {
+      "message": "The log of the lock could not be read. Is it within reach of Bluetooth?"
     }
   }
 }
