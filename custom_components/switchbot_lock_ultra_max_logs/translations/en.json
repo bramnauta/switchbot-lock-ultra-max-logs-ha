@@ -56,7 +56,47 @@
         },
         "since": {
           "name": "Since",
-          "description": "Unix time in seconds to read back to. Without it: since the previous reading, or else a day."
+          "description": "Unix time in seconds to read back to, on top of what is new. Without: only what is new. The first time: as far as possible."
+        }
+      }
+    },
+    "get_openings": {
+      "name": "Get openings",
+      "description": "Gives who opened the door with the keypad, newest first, from everything that was ever read. Does not connect with the lock.",
+      "fields": {
+        "since": {
+          "name": "From",
+          "description": "Unix time in seconds."
+        },
+        "until": {
+          "name": "Until",
+          "description": "Unix time in seconds; what is at that moment is left out."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Only the openings of this person."
+        },
+        "limit": {
+          "name": "At most",
+          "description": "How many. The answer says whether there are more."
+        }
+      }
+    },
+    "get_credentials": {
+      "name": "Get credentials",
+      "description": "Gives everything that opened the door or is in the SwitchBot app, with the name, the person and the last time."
+    },
+    "set_person": {
+      "name": "Set person",
+      "description": "Says which credentials belong to a person, in place of what was set before. Without any, the person is forgotten.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "The name."
+        },
+        "credentials": {
+          "name": "Credentials",
+          "description": "The numbers, as Get credentials gives them."
         }
       }
     }
@@ -87,14 +127,72 @@
           },
           "openings": {
             "name": "Openings"
+          },
+          "name": {
+            "name": "Name in SwitchBot"
+          },
+          "person": {
+            "name": "Person"
           }
         }
+      }
+    },
+    "binary_sensor": {
+      "bluetooth": {
+        "name": "Bluetooth connection"
       }
     }
   },
   "exceptions": {
     "read_failed": {
       "message": "The log of the lock could not be read. Is it within reach of Bluetooth?"
+    },
+    "not_configured": {
+      "message": "SwitchBot Lock Ultra Max Logs is not set up, or not running."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SwitchBot Lock Ultra Max Logs",
+        "description": "The lock knows only numbers. Fetch what they are called from your SwitchBot account, and say whose they are.",
+        "menu_options": {
+          "account": "Fetch the names from SwitchBot",
+          "persons": "Say whose they are",
+          "reading": "Reading by itself"
+        }
+      },
+      "account": {
+        "title": "Log in to SwitchBot",
+        "description": "The login is used once to fetch the names of what your keypad knows, and is not kept. Do it again when you add something in the SwitchBot app.",
+        "data": {
+          "username": "E-mail address",
+          "password": "Password"
+        }
+      },
+      "persons": {
+        "title": "Whose are they?",
+        "description": "Choose a person or type a name, and select everything of that person. This replaces what was selected for them before; with nothing selected the person is forgotten.",
+        "data": {
+          "person": "Person",
+          "credentials": "Fingerprints, codes, cards, faces and palms"
+        }
+      },
+      "reading": {
+        "title": "Reading by itself",
+        "description": "The lock does not keep its log for long. Twelve hours after the last reading, whoever asked for it, the log is read again. The keypad can be slow while that lasts, up to a minute.",
+        "data": {
+          "auto_read": "Read at least every 12 hours"
+        }
+      }
+    },
+    "abort": {
+      "nothing_read": "Nothing has been read yet. Open the door with the keypad, press Read log and try again.",
+      "not_loaded": "The integration is not running. Look at its error first."
+    },
+    "error": {
+      "invalid_auth": "Logging in to SwitchBot failed. Check the e-mail address and the password.",
+      "no_names": "SwitchBot gave no names. Is the keypad paired with this lock, in this account? Otherwise try again later."
     }
   }
 }

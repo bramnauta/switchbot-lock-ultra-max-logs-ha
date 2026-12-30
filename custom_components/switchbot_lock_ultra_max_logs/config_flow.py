@@ -21,12 +21,14 @@ from switchbot import (
 import voluptuous as vol
 
 from homeassistant.components import bluetooth
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .const import CONF_ENCRYPTION_KEY, CONF_KEY_ID, CONF_MODEL, DOMAIN, SWITCHBOT_DOMAIN
+from .options_flow import LockLogsOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +49,12 @@ class SwitchbotLockUltraMaxLogsConfigFlow(ConfigFlow, domain=DOMAIN):
         self._locks: dict[str, str] = {}
         self._keys: dict[str, dict[str, str]] = {}
         self._address = ""
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> LockLogsOptionsFlow:
+        """Where the names are given."""
+        return LockLogsOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose one of the locks that are around."""

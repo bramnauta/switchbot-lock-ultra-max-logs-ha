@@ -2,9 +2,10 @@
 
 A minimal Home Assistant integration that reads from the log of a **SwitchBot Lock Ultra Max** who opened the door at the keypad, and when: by fingerprint, code, card, face or palm. The SwitchBot cloud and its API do not tell you that; it is only in the lock itself.
 
-> **Not yet confirmed on a real lock.** The format of the log was worked out by others on a Lock Ultra. It has only been tried against a simulated Lock Ultra Max. If it does not work for you, please open an issue.
+> Confirmed on one Lock Ultra Max, for fingerprints, codes and palms. If it does not work for you, please open an issue.
 
-- **Only connected while reading.** A lasting Bluetooth connection with the lock can disturb the keypad. So nothing listens or polls. It connects when you ask, and disconnects right after; that takes about a minute at most.
+- **Only connected while reading.** A lasting Bluetooth connection with the lock can disturb the keypad. So nothing listens. It connects when you ask, and otherwise 12 hours after the last reading, and disconnects right after; that takes about a minute at most.
+- **Keeps everything.** The lock forgets its log after a while (about a day on the lock it was tried on). What was read stays in Home Assistant, with whose it is.
 - **Read-only.** It sends two commands: go to the start of the log, and give the next record. It cannot lock or unlock.
 - **Keypad only.** Opening with the app, a key or by hand is skipped. The lock knows a fingerprint or code by number, not by the name you gave it in the SwitchBot app. It does not log the digits of a code.
 
@@ -29,9 +30,11 @@ If the lock is in *SwitchBot Bluetooth* already, its key is copied from there an
 
 ## Use
 
-The sensor *Last opening* has the time of the last opening that was read. Its attributes tell the `kind` and `credential`, and the last twenty `openings`. It only changes when the log is read.
+The sensor *Last opening* has the time of the last opening that was read. Its attributes tell the `person`, `name`, `kind` and `credential`, and the last twenty `openings`. It only changes when the log is read.
 
-To read it, press the button *Read log* of the lock, for example in an automation. It reads what is new since the previous time, or a day back the first time:
+By itself it reads 12 hours after the last reading, whoever asked for that one, and an hour later again when it fails. Switch that off with *Configure > Reading by itself*.
+
+To read it sooner, press the button *Read log* of the lock, for example in an automation. It reads what is new since the previous time, or as far back as it gets in 40 seconds the first time:
 
 ```yaml
 triggers:
@@ -50,7 +53,7 @@ Or call the action `switchbot_lock_ultra_max_logs.read`, with these optional fie
 | Field | |
 |---|---|
 | `request_id` | any text of up to 64 characters; it comes back in the answer (`null` for the button) |
-| `since` | how far to read back, as a Unix time in seconds; without it the same as the button |
+| `since` | a Unix time in seconds; the answer then has everything since that moment, and not only what is new |
 
 The answer comes as events `switchbot_lock_ultra_max_logs_read`, first one with `status: started`, then one of these:
 
@@ -60,8 +63,10 @@ status: done
 complete: true        # false when it ran out of time before reaching "since"
 openings:             # newest first
   - timestamp: 1767258000
+    person: Alex      # null when you did not say whose it is
+    name: Right thumb # in the SwitchBot app; null when it is not known
     kind: fingerprint # or: pin, nfc, face, palm, unknown
-    credential: "99030201"
+    credential: "990302"
 ```
 
 ```yaml
@@ -70,14 +75,41 @@ status: failed
 error: bluetooth      # or: lock, not_configured
 ```
 
-To find out which `credential` is whose, compare the times with the log in the SwitchBot app. One opening can be in the log twice, a few seconds apart.
+### Names and persons
 
-The numbers for `face` and `palm` are derived from what the keypad sends to the lock, and have not been seen in a log yet. If yours come out as `unknown`, please open an issue with the `credential`.
+The lock knows only numbers. Choose *Configure* at the integration:
 
-Before 2.0.0 the list was called `fingerprints` and held only those.
+- **Fetch the names from SwitchBot**: log in once to fetch the names you gave in the SwitchBot app, also of what was never used yet. The login is not kept, and the digits of codes are not either. Do it again when you add something in the app. This uses what the app itself uses, which is not documented, so it can stop working. It has not been confirmed with a real account yet.
+- **Say whose they are**: choose a person and select everything of that person. It also counts for what was logged before.
+
+### Everything that was read
+
+These actions answer from what is kept, without connecting with the lock:
+
+| Action | |
+|---|---|
+| `get_openings` | who opened the door, newest first; optional `since`, `until` (Unix times), `person` and `limit` (100, at most 1000). `more` in the answer says whether there are older ones |
+| `get_credentials` | everything that opened the door or is in the SwitchBot app, with `name`, `person` and `last_used` |
+| `set_person` | `person` and a list of `credentials`: these are now all of that person. An empty list forgets the person |
+
+Removing the integration erases the log, the names and the persons. Backups of Home Assistant can still have them.
+
+### Is it Bluetooth?
+
+The diagnostic sensor *Bluetooth connection* is on from the first attempt to connect until the connection is gone. Compare its history with the moments the keypad was in trouble. It only knows about this integration.
+
+### Good to know
+
+The lock can log one opening twice, a few seconds apart; only the first is kept.
+
+A number that you give to someone else later also changes who is shown at its older openings.
+
+The number for `face` is derived from what the keypad sends to the lock, and has not been seen in a log yet. If yours comes out as `unknown`, please open an issue with the `credential`.
+
+Before 2.0.0 the list was called `fingerprints` and held only those. Before 2.2.0 the `credential` had two more digits.
 
 ## Credits
 
-The format of the log comes from [switchbot-ledger-ha](https://github.com/heheitme/switchbot-ledger-ha/blob/main/docs/protocol.md) and [ha-switchbot-lock-logs-companion](https://github.com/kaikretzberg/ha-switchbot-lock-logs-companion), the kinds of credential from [switchbot-keypad-bridge](https://github.com/pierluigizagaria/switchbot-keypad-bridge). Bluetooth goes through [PySwitchbot](https://github.com/sblibs/pySwitchbot).
+The format of the log comes from [switchbot-ledger-ha](https://github.com/heheitme/switchbot-ledger-ha/blob/main/docs/protocol.md) and [ha-switchbot-lock-logs-companion](https://github.com/kaikretzberg/ha-switchbot-lock-logs-companion), the kinds of credential from [switchbot-keypad-bridge](https://github.com/pierluigizagaria/switchbot-keypad-bridge). How the app gets its names comes from [ha-switchbot-ble](https://github.com/KifKick/ha-switchbot-ble). Bluetooth goes through [PySwitchbot](https://github.com/sblibs/pySwitchbot).
 
 Not affiliated with SwitchBot.

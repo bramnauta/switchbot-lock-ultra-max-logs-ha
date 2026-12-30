@@ -56,7 +56,47 @@
         },
         "since": {
           "name": "Vanaf",
-          "description": "Unix-tijd in seconden tot waar wordt teruggelezen. Zonder: sinds de vorige keer, of anders een dag."
+          "description": "Unix-tijd in seconden tot waar wordt teruggelezen, naast wat nieuw is. Zonder: alleen wat nieuw is. De eerste keer: zo ver mogelijk."
+        }
+      }
+    },
+    "get_openings": {
+      "name": "Openingen opvragen",
+      "description": "Geeft wie de deur opende met het keypad, nieuwste eerst, uit alles wat ooit is gelezen. Maakt geen verbinding met het slot.",
+      "fields": {
+        "since": {
+          "name": "Vanaf",
+          "description": "Unix-tijd in seconden."
+        },
+        "until": {
+          "name": "Tot",
+          "description": "Unix-tijd in seconden; wat precies dan gebeurde telt niet mee."
+        },
+        "person": {
+          "name": "Persoon",
+          "description": "Alleen de openingen van deze persoon."
+        },
+        "limit": {
+          "name": "Hooguit",
+          "description": "Hoeveel. In het antwoord staat of er meer zijn."
+        }
+      }
+    },
+    "get_credentials": {
+      "name": "Credentials opvragen",
+      "description": "Geeft alles wat de deur opende of in de SwitchBot-app staat, met de naam, de persoon en de laatste keer."
+    },
+    "set_person": {
+      "name": "Persoon instellen",
+      "description": "Geeft aan welke credentials van een persoon zijn, in plaats van wat er stond. Zonder credentials wordt de persoon vergeten.",
+      "fields": {
+        "person": {
+          "name": "Persoon",
+          "description": "De naam."
+        },
+        "credentials": {
+          "name": "Credentials",
+          "description": "De nummers, zoals Credentials opvragen ze geeft."
         }
       }
     }
@@ -87,14 +127,72 @@
           },
           "openings": {
             "name": "Openingen"
+          },
+          "name": {
+            "name": "Naam in SwitchBot"
+          },
+          "person": {
+            "name": "Persoon"
           }
         }
+      }
+    },
+    "binary_sensor": {
+      "bluetooth": {
+        "name": "Bluetooth-verbinding"
       }
     }
   },
   "exceptions": {
     "read_failed": {
       "message": "Het logboek van het slot kon niet worden gelezen. Is het slot binnen bereik van Bluetooth?"
+    },
+    "not_configured": {
+      "message": "SwitchBot Lock Ultra Max Logs is niet ingesteld of draait niet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SwitchBot Lock Ultra Max Logs",
+        "description": "Het slot kent alleen nummers. Haal op hoe ze heten in je SwitchBot-account en geef aan van wie ze zijn.",
+        "menu_options": {
+          "account": "Namen ophalen bij SwitchBot",
+          "persons": "Aangeven van wie ze zijn",
+          "reading": "Automatisch lezen"
+        }
+      },
+      "account": {
+        "title": "Inloggen bij SwitchBot",
+        "description": "Met dit account worden één keer de namen opgehaald van alles wat je keypad kent. De inloggegevens worden niet bewaard. Doe dit opnieuw als je in de SwitchBot-app iets toevoegt.",
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        }
+      },
+      "persons": {
+        "title": "Van wie zijn ze?",
+        "description": "Kies een persoon of typ een naam, en selecteer alles van die persoon. Dit vervangt wat er eerder was gekozen; zonder keuze wordt de persoon vergeten.",
+        "data": {
+          "person": "Persoon",
+          "credentials": "Vingerafdrukken, codes, kaarten, gezichten en handpalmen"
+        }
+      },
+      "reading": {
+        "title": "Automatisch lezen",
+        "description": "Het slot bewaart zijn logboek niet lang. Twaalf uur na de laatste keer lezen, wie daar ook om vroeg, wordt het opnieuw gelezen. Het keypad kan dan even traag zijn, hooguit een minuut.",
+        "data": {
+          "auto_read": "Minstens elke 12 uur lezen"
+        }
+      }
+    },
+    "abort": {
+      "nothing_read": "Er is nog niets gelezen. Open de deur met het keypad, druk op Logboek lezen en probeer het opnieuw.",
+      "not_loaded": "De integratie draait niet. Kijk eerst naar de foutmelding."
+    },
+    "error": {
+      "invalid_auth": "Inloggen bij SwitchBot is niet gelukt. Controleer het e-mailadres en het wachtwoord.",
+      "no_names": "SwitchBot gaf geen namen. Hoort het keypad bij dit slot en dit account? Probeer het anders later nog eens."
     }
   }
 }

@@ -13,3 +13,50 @@ read:
           min: 0
           max: 4294967295
           mode: box
+
+get_openings:
+  fields:
+    since:
+      required: false
+      example: 1798617600
+      selector:
+        number:
+          min: 0
+          max: 4294967295
+          mode: box
+    until:
+      required: false
+      example: 1798704000
+      selector:
+        number:
+          min: 0
+          max: 4294967295
+          mode: box
+    person:
+      required: false
+      example: "Alex"
+      selector:
+        text:
+    limit:
+      required: false
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
+
+get_credentials:
+
+set_person:
+  fields:
+    person:
+      required: true
+      example: "Alex"
+      selector:
+        text:
+    credentials:
+      required: true
+      example: '["99030c", "990101"]'
+      selector:
+        object:

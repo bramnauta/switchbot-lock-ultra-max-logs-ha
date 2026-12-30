@@ -31,6 +31,9 @@ KIND_UNKNOWN = "unknown"
 
 RECORD_LENGTH = 14
 
+# Of a credential: the keypad, the kind and the number. The flag after it says nothing about whose it is.
+KEY_LENGTH = 6
+
 SAME_SECONDS = 10
 
 
@@ -59,8 +62,18 @@ def time_of(record: bytes) -> int:
     return int.from_bytes(record[:4], "big")
 
 
-def merged(openings: list[dict[str, Any]], more: list[dict[str, Any]], most: int) -> list[dict[str, Any]]:
-    """The newest openings of both, newest first. The lock can write one opening twice, a few seconds apart; the first one stays."""
+def key_of(credential: str) -> str:
+    """What tells one credential from another."""
+    return credential[:KEY_LENGTH]
+
+
+def kind_of(credential: str) -> str:
+    """The kind that is in the number of a credential."""
+    return KINDS.get(bytes.fromhex(credential)[1], KIND_UNKNOWN)
+
+
+def merged(openings: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The openings of both, newest first. The lock can write one opening twice, a few seconds apart; the first one stays."""
     result: list[dict[str, Any]] = []
 
     for opening in sorted(openings + more, key=lambda o: o["timestamp"]):
@@ -69,17 +82,16 @@ def merged(openings: list[dict[str, Any]], more: list[dict[str, Any]], most: int
         ):
             result.append(opening)
 
-    return result[::-1][:most]
+    return result[::-1]
 
 
 def opening_of(record: bytes) -> dict[str, Any] | None:
     """How the door was opened at the keypad, or None when the record is about something else.
 
-    The credential is the keypad, the kind, the number and the flag together: whether the flag belongs to the number is not known, and
-    taking one person for another would be worse than missing them. A kind that is not known is told all the same. The lock does not
+    The credential is the keypad, the kind, the number and the flag together, as it is in the lock. A kind that is not known is told all the same. The lock does not
     keep the digits of a code, only its number.
     """
     if record[5] not in (PHASE_COMPLETED, PHASE_VERIFIED) or record[6] != SOURCE_KEYPAD or record[9] == 0:
         return None
 
-    return {"timestamp": time_of(record), "kind": KINDS.get(record[9], KIND_UNKNOWN), "credential": record[8:12].hex()}
+    return {"timestamp": time_of(record), "credential": record[8:12].hex()}
