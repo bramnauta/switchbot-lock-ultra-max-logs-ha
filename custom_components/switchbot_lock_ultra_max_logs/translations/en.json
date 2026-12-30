@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SwitchBot Lock Ultra Max Logs",
+        "description": "Copies the key of the lock once from the SwitchBot Bluetooth integration, which you can disable afterwards. There is only a connection with the lock while its log is being read.",
+        "data": {
+          "lock": "Lock"
+        }
+      }
+    },
+    "abort": {
+      "no_lock": "No Lock Ultra Max found in the SwitchBot Bluetooth integration. Add the lock (not the keypad) there first.",
+      "single_instance_allowed": "The lock has already been added.",
+      "already_configured": "The lock has already been added."
+    }
+  },
+  "services": {
+    "read": {
+      "name": "Read log",
+      "description": "Reads the fingerprints from the log of the lock. The answer comes as the event switchbot_lock_ultra_max_logs_read.",
+      "fields": {
+        "request_id": {
+          "name": "Request",
+          "description": "Is in the event too."
+        },
+        "since": {
+          "name": "Since",
+          "description": "Unix time in seconds to read back to."
+        }
+      }
+    }
+  }
+}

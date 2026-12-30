@@ -1,0 +1,15 @@
+read:
+  fields:
+    request_id:
+      required: true
+      example: "test"
+      selector:
+        text:
+    since:
+      required: true
+      example: 1798617600
+      selector:
+        number:
+          min: 0
+          max: 4294967295
+          mode: box

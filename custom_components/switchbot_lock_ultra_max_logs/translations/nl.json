@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SwitchBot Lock Ultra Max Logs",
+        "description": "Neemt de sleutel van het slot één keer over uit de integratie SwitchBot Bluetooth. Die mag je daarna uitschakelen. Er is alleen verbinding met het slot op het moment dat het logboek wordt gelezen.",
+        "data": {
+          "lock": "Slot"
+        }
+      }
+    },
+    "abort": {
+      "no_lock": "Geen Lock Ultra Max gevonden in de integratie SwitchBot Bluetooth. Voeg het slot (niet het keypad) daar eerst toe.",
+      "single_instance_allowed": "Het slot is al toegevoegd.",
+      "already_configured": "Het slot is al toegevoegd."
+    }
+  },
+  "services": {
+    "read": {
+      "name": "Logboek lezen",
+      "description": "Leest de vingerafdrukken uit het logboek van het slot. Het antwoord komt als event switchbot_lock_ultra_max_logs_read.",
+      "fields": {
+        "request_id": {
+          "name": "Kenmerk",
+          "description": "Staat ook in het event."
+        },
+        "since": {
+          "name": "Vanaf",
+          "description": "Unix-tijd in seconden tot waar wordt teruggelezen."
+        }
+      }
+    }
+  }
+}
