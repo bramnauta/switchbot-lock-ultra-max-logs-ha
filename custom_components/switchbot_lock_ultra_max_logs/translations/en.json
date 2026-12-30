@@ -178,7 +178,8 @@
           "account": "Fetch the names from SwitchBot",
           "persons": "Say whose they are",
           "reading": "Reading by itself",
-          "forget_login": "Forget the SwitchBot login"
+          "forget_login": "Forget the SwitchBot login",
+          "whole": "Read the whole log once"
         }
       },
       "account": {
@@ -217,19 +218,29 @@
       },
       "reading": {
         "title": "Reading by itself",
-        "description": "The lock does not keep its log for long. Twelve hours after the last reading, whoever asked for it, the log is read again. The keypad can be slow while that lasts, up to a minute.",
+        "description": "The lock does not keep its log forever. A day after the last reading, whoever asked for it, the log is read again. The keypad can be slow while that lasts, up to a minute.",
         "data": {
-          "auto_read": "Read at least every 12 hours"
+          "auto_read": "Read at least once a day"
         }
+      },
+      "whole": {
+        "title": "Read the whole log",
+        "description": "This reads everything that is still in the lock, also from before the first reading. It can take up to 10 minutes. The keypad may not work well until it is done, so make sure that everyone who needs to come in has another way."
       }
     },
     "abort": {
       "nothing_read": "Nothing has been read yet. Open the door with the keypad, press Read log and try again.",
-      "not_loaded": "The integration is not running. Look at its error first."
+      "not_loaded": "The integration is not running. Look at its error first.",
+      "whole_read": "The whole log was read. {added} openings were added, and the first one is from {oldest}.",
+      "whole_partly": "Not everything could be read. {added} openings were added, and the first one is from {oldest}. There may be more in the lock.",
+      "whole_failed": "The lock could not be read. Try again later, or look in the log of Home Assistant."
     },
     "error": {
       "invalid_auth": "Logging in to SwitchBot failed. Check the e-mail address and the password.",
       "no_names": "SwitchBot gave no names. Is the keypad paired with this lock, in this account? Otherwise try again later."
+    },
+    "progress": {
+      "whole": "Reading the lock. The keypad may not work well now. You can close this window; the reading goes on."
     }
   }
 }

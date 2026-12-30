@@ -178,7 +178,8 @@
           "account": "Namen ophalen bij SwitchBot",
           "persons": "Aangeven van wie ze zijn",
           "reading": "Automatisch lezen",
-          "forget_login": "SwitchBot-login vergeten"
+          "forget_login": "SwitchBot-login vergeten",
+          "whole": "Het hele logboek één keer lezen"
         }
       },
       "account": {
@@ -217,19 +218,29 @@
       },
       "reading": {
         "title": "Automatisch lezen",
-        "description": "Het slot bewaart zijn logboek niet lang. Twaalf uur na de laatste keer lezen, wie daar ook om vroeg, wordt het opnieuw gelezen. Het keypad kan dan even traag zijn, hooguit een minuut.",
+        "description": "Het slot bewaart zijn logboek niet voor altijd. Een dag na de laatste keer lezen, wie daar ook om vroeg, wordt het opnieuw gelezen. Het keypad kan dan even traag zijn, hooguit een minuut.",
         "data": {
-          "auto_read": "Minstens elke 12 uur lezen"
+          "auto_read": "Minstens één keer per dag lezen"
         }
+      },
+      "whole": {
+        "title": "Het hele logboek lezen",
+        "description": "Dit leest alles wat nog in het slot staat, ook van vóór de eerste lezing. Het kan tot 10 minuten duren. Het keypad werkt zolang misschien niet goed, dus zorg dat iedereen die naar binnen moet een andere manier heeft."
       }
     },
     "abort": {
       "nothing_read": "Er is nog niets gelezen. Open de deur met het keypad, druk op Logboek lezen en probeer het opnieuw.",
-      "not_loaded": "De integratie draait niet. Kijk eerst naar de foutmelding."
+      "not_loaded": "De integratie draait niet. Kijk eerst naar de foutmelding.",
+      "whole_read": "Het hele logboek is gelezen. Er zijn {added} openingen bij gekomen, en de eerste is van {oldest}.",
+      "whole_partly": "Niet alles kon worden gelezen. Er zijn {added} openingen bij gekomen, en de eerste is van {oldest}. Misschien staat er nog meer in het slot.",
+      "whole_failed": "Het slot kon niet worden gelezen. Probeer het later opnieuw, of kijk in het logboek van Home Assistant."
     },
     "error": {
       "invalid_auth": "Inloggen bij SwitchBot is niet gelukt. Controleer het e-mailadres en het wachtwoord.",
       "no_names": "SwitchBot gaf geen namen. Hoort het keypad bij dit slot en dit account? Probeer het anders later nog eens."
+    },
+    "progress": {
+      "whole": "Het slot wordt gelezen. Het keypad werkt nu misschien niet goed. Je kunt dit venster sluiten; het lezen gaat door."
     }
   }
 }

@@ -4,8 +4,8 @@ A minimal Home Assistant integration that reads from the log of a **SwitchBot Lo
 
 > Confirmed on one Lock Ultra Max, for fingerprints, codes and palms. If it does not work for you, please open an issue.
 
-- **Only connected while reading.** A lasting Bluetooth connection with the lock can disturb the keypad. So nothing listens. It connects when you ask, and otherwise 12 hours after the last reading, and disconnects right after; that takes about a minute at most.
-- **Keeps everything.** The lock forgets its log after a while (about a day on the lock it was tried on). What was read stays in Home Assistant, with whose it is.
+- **Only connected while reading.** A lasting Bluetooth connection with the lock can disturb the keypad. So nothing listens. It connects when you ask, and otherwise a day after the last reading, and disconnects right after; that takes about a minute at most.
+- **Keeps everything.** The lock does not keep its log forever (at least a month on the lock it was tried on). The first reading goes back as far as it gets in 40 seconds. To get what is older, choose *Configure > Read the whole log once*. That takes up to 10 minutes, and the keypad may not work well meanwhile. What was read stays in Home Assistant, with whose it is.
 - **Read-only.** It sends two commands: go to the start of the log, and give the next record. It cannot lock or unlock.
 - **Keypad only.** Opening with the app, a key or by hand is skipped. The lock knows a fingerprint or code by number, not by the name you gave it in the SwitchBot app. It does not log the digits of a code.
 
@@ -32,7 +32,7 @@ If the lock is in *SwitchBot Bluetooth* already, its key is copied from there an
 
 The sensor *Last opening* has the time of the last opening that was read. Its attributes tell the `person`, `name`, `kind` and `credential`, and the last twenty `openings`. It only changes when the log is read.
 
-By itself it reads 12 hours after the last reading, whoever asked for that one, and an hour later again when it fails. Switch that off with *Configure > Reading by itself*.
+By itself it reads a day after the last reading, whoever asked for that one, and an hour later again when it fails. Switch that off with *Configure > Reading by itself*.
 
 To read it sooner, press the button *Read log* of the lock, for example in an automation. It reads what is new since the previous time, or as far back as it gets in 40 seconds the first time:
 

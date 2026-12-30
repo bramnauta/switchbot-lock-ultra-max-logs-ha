@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 import logging
 from typing import Any
@@ -34,13 +35,15 @@ class LockLogsOptionsFlow(OptionsFlow):
     """The names from the SwitchBot app, whose is what, and reading by itself."""
 
     _person = ""
+    _reading: asyncio.Task[str | None] | None = None
+    _before = 0
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose what to set."""
         if self.config_entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
 
-        options = ["account", "persons", "reading"]
+        options = ["account", "persons", "reading", "whole"]
 
         if CONF_PASSWORD in self.config_entry.data:
             options.append("forget_login")
@@ -180,4 +183,44 @@ class LockLogsOptionsFlow(OptionsFlow):
             data_schema=vol.Schema({
                 vol.Required(CONF_AUTO_READ, default=self.config_entry.options.get(CONF_AUTO_READ, True)): bool,
             }),
+        )
+
+    async def async_step_whole(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Read everything that is still in the lock, after saying what that does to the keypad."""
+        if user_input is None:
+            return self.async_show_form(step_id="whole", data_schema=vol.Schema({}))
+
+        reader = self.config_entry.runtime_data
+        self._before = reader.count
+        self._reading = self.config_entry.async_create_background_task(self.hass, reader.read(whole=True), f"{DOMAIN} whole log")
+        return await self.async_step_whole_busy()
+
+    async def async_step_whole_busy(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Wait for it. Closing the window does not stop the reading."""
+        reading = self._reading
+
+        if reading is not None and not reading.done():
+
+            async def wait() -> None:
+                await asyncio.wait([reading])
+
+            return self.async_show_progress(
+                step_id="whole_busy", progress_action="whole", progress_task=self.hass.async_create_task(wait(), eager_start=False)
+            )
+
+        return self.async_show_progress_done(next_step_id="whole_done")
+
+    async def async_step_whole_done(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """What came of it."""
+        reading, reader = self._reading, self.config_entry.runtime_data
+
+        if reading is None or reading.cancelled() or reading.exception() is not None or reading.result() is not None:
+            return self.async_abort(reason="whole_failed")
+
+        return self.async_abort(
+            reason="whole_read" if reader.complete else "whole_partly",
+            description_placeholders={
+                "added": str(reader.count - self._before),
+                "oldest": f"{dt_util.as_local(datetime.fromtimestamp(reader.oldest, UTC)):%d-%m-%Y}" if reader.oldest is not None else "-",
+            },
         )

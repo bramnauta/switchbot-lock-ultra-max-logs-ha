@@ -1,7 +1,7 @@
 """SwitchBot Lock Ultra Max Logs: reads who opened the door from the log in the lock, and keeps it.
 
 Nothing listens: a connection over Bluetooth keeps the keypad from reaching the lock, so there is one only during a read. That is
-when someone asks, and otherwise twice a day, because the lock itself does not keep its log for long. The only commands ever sent
+when someone asks, and otherwise once a day: the lock keeps at least a month, but it does forget. The only commands ever sent
 are the two that read the log.
 """
 
@@ -70,13 +70,19 @@ READ_SECONDS = 40
 CONNECT_SECONDS = 25
 DISCONNECT_SECONDS = 8
 
-MAX_RECORDS = 1000
+# For the whole log, only when someone chooses that: it takes the keypad for as long as it lasts.
+WHOLE_SECONDS = 10 * 60
+# In the event about the whole log; Home Assistant does not keep large events.
+WHOLE_TOLD = 100
+
+# The log goes back in time, but the clock can have been put right. A bigger step means that it began again.
+CLOCK_SECONDS = 24 * 60 * 60
 
 # After this the library ends the connection by itself.
 IDLE_SECONDS = 9
 
 # By itself it reads this long after the last time that worked, whoever asked for that.
-AUTO_READ_SECONDS = 12 * 60 * 60
+AUTO_READ_SECONDS = 24 * 60 * 60
 RETRY_SECONDS = 60 * 60
 # Not while Home Assistant is still starting.
 START_SECONDS = 2 * 60
@@ -104,6 +110,8 @@ class LogReader:
         self._busy = asyncio.Lock()
         self._closed = False
         self._names_asked: float | None = None
+        # Whether the last reading came as far back as it wanted.
+        self.complete = False
         self._refused: tuple[str, str] | None = None
         self._store = _store_of(hass, entry)
         self._cancel_next: Callable[[], None] | None = None
@@ -128,6 +136,16 @@ class LogReader:
             self._log = [{"timestamp": at, "credential": credential} for at, credential in known["log"]]
             self.persons = known["persons"]
             self.names = known["names"]
+
+    @property
+    def count(self) -> int:
+        """How many openings are kept."""
+        return len(self._log)
+
+    @property
+    def oldest(self) -> int | None:
+        """When the first opening was that is kept."""
+        return self._log[-1]["timestamp"] if self._log else None
 
     async def _save(self) -> None:
         # A reading can outlast the entry. It must not bring back what was erased, and after a reload it is read again.
@@ -280,8 +298,8 @@ class LogReader:
         else:
             await self.async_add_names(names)
 
-    async def read(self, request_id: str | None = None, since: int | None = None) -> str | None:
-        """Read what is new, and further back when asked. Returns what went wrong, or None.
+    async def read(self, request_id: str | None = None, since: int | None = None, whole: bool = False) -> str | None:
+        """Read what is new, and further back or the whole log when asked. Returns what went wrong, or None.
 
         The first time that is as far as the time allows.
         """
@@ -298,8 +316,13 @@ class LogReader:
             if since is not None and self._newest is not None:
                 back_to = min(back_to, since)
 
+            if whole:
+                back_to = 0
+
             try:
-                read, complete, newest = await _read(self._hass, self._entry, back_to, self._set_connected)
+                read, complete, newest = await _read(
+                    self._hass, self._entry, back_to, self._set_connected, WHOLE_SECONDS if whole else READ_SECONDS
+                )
             except LogError as err:
                 _LOGGER.warning("Could not read the log of the lock: %s", err)
                 error = "lock"
@@ -308,7 +331,9 @@ class LogReader:
                 error = "bluetooth"
             else:
                 # The first reading may stop halfway: what is older than that is let go.
-                done = complete or self._newest is None
+                # Later it has to come back to what was known, or there would be a gap.
+                done = complete or self._newest is None or (bool(read) and read[-1]["timestamp"] < self._newest)
+                self.complete = complete
 
                 if done:
                     self._read_at = time.time()
@@ -325,7 +350,7 @@ class LogReader:
                     for o in self._log
                     if (o["timestamp"] >= since if since is not None else (o["timestamp"], o["credential"]) not in known)
                 ]
-                tell("done", openings=told, complete=complete)
+                tell("done", openings=told[:WHOLE_TOLD] if whole else told, complete=complete)
                 self._plan_names(any(key_of(o["credential"]) not in self.names for o in read))
                 return None
 
@@ -415,7 +440,7 @@ def _store_of(hass: HomeAssistant, entry: ConfigEntry) -> Store[dict[str, Any]]:
 
 
 async def _read(
-    hass: HomeAssistant, entry: ConfigEntry, since: int, set_connected: Callable[[bool], None]
+    hass: HomeAssistant, entry: ConfigEntry, since: int, set_connected: Callable[[bool], None], seconds: float
 ) -> tuple[list[dict[str, Any]], bool, int | None]:
     """The openings since a moment, newest first, whether the log was read that far back, and the time of its newest record."""
     device = bluetooth.async_ble_device_from_address(hass, entry.data[CONF_ADDRESS].upper(), connectable=True)
@@ -432,6 +457,7 @@ async def _read(
     )
     found: list[dict[str, Any]] = []
     newest: int | None = None
+    before: int | None = None
     started = time.monotonic()
     set_connected(True)
 
@@ -443,8 +469,8 @@ async def _read(
             raise LogError("It refused to open its log")
 
         try:
-            async with asyncio.timeout(READ_SECONDS):
-                for _ in range(MAX_RECORDS):
+            async with asyncio.timeout(seconds):
+                while True:
                     record = record_of(await lock._send_command(READ_NEXT))  # noqa: SLF001
 
                     if record is not None and newest is None:
@@ -453,10 +479,21 @@ async def _read(
                     if record is None or time_of(record) < since:
                         return found, True, newest
 
+                    if before is not None and time_of(record) > before + CLOCK_SECONDS:
+                        _LOGGER.debug("The log began again, probably after a new connection")
+                        break
+
+                    before = time_of(record)
+
                     if (opening := opening_of(record)) is not None:
                         found.append(opening)
         except TimeoutError:
-            _LOGGER.debug("Stopped reading after %s seconds", READ_SECONDS)
+            _LOGGER.debug("Stopped reading after %s seconds", seconds)
+        except Exception:  # noqa: BLE001 - Bluetooth fails in many ways, and what was read is worth keeping.
+            if not found:
+                raise
+
+            _LOGGER.warning("The reading stopped halfway; what was read is kept", exc_info=True)
 
         return found, False, newest
     finally:
