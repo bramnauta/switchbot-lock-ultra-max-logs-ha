@@ -18,10 +18,14 @@
       },
       "account": {
         "title": "Log in to SwitchBot",
-        "description": "This account is used once, to fetch the key of the lock. The login is not kept. If you sign in with Google or Apple, your account may have no password; enter the key yourself then.",
+        "description": "Log in to fetch the key of the lock. If you sign in with Google or Apple, your account may have no password; enter the key yourself then.",
         "data": {
           "username": "Email address",
-          "password": "Password"
+          "password": "Password",
+          "keep_login": "Keep this login"
+        },
+        "data_description": {
+          "keep_login": "With it, new names from the SwitchBot app come by themselves, once a day. Home Assistant stores the password readable in its configuration and backups. Without it, the login is used once."
         }
       },
       "manual": {
@@ -31,18 +35,32 @@
           "key_id": "Key ID",
           "encryption_key": "Encryption key"
         }
+      },
+      "reauth_confirm": {
+        "title": "Log in to SwitchBot again",
+        "description": "SwitchBot refused the login that was kept. Log in again, or leave it unkept to go on without.",
+        "data": {
+          "username": "E-mail address",
+          "password": "Password",
+          "keep_login": "Keep this login"
+        },
+        "data_description": {
+          "keep_login": "With it, new names from the SwitchBot app come by themselves, once a day. Home Assistant stores the password readable in its configuration and backups. Without it, the login is used once."
+        }
       }
     },
     "error": {
       "invalid_auth": "Logging in to SwitchBot failed. Check the email address and the password.",
       "no_key": "SwitchBot did not give the key. Does the lock belong to this account? Otherwise try again later.",
       "invalid_key": "The key is not right.",
-      "cannot_connect": "The lock is not within reach of Bluetooth. Try again."
+      "cannot_connect": "The lock is not within reach of Bluetooth. Try again.",
+      "no_names": "SwitchBot gave no names. Is the keypad paired with this lock, in this account? Otherwise try again later."
     },
     "abort": {
       "no_lock": "No Lock Ultra Max found over Bluetooth. Is Bluetooth on in Home Assistant (with active scanning), and is the lock near?",
       "single_instance_allowed": "The lock has already been added.",
-      "already_configured": "The lock has already been added."
+      "already_configured": "The lock has already been added.",
+      "reauth_successful": "Logged in again."
     }
   },
   "services": {
@@ -159,23 +177,42 @@
         "menu_options": {
           "account": "Fetch the names from SwitchBot",
           "persons": "Say whose they are",
-          "reading": "Reading by itself"
+          "reading": "Reading by itself",
+          "forget_login": "Forget the SwitchBot login"
         }
       },
       "account": {
         "title": "Log in to SwitchBot",
-        "description": "The login is used once to fetch the names of what your keypad knows, and is not kept. Do it again when you add something in the SwitchBot app.",
+        "description": "Log in to fetch the names of what your keypad knows. If you do not keep the login, do this again when you add something in the SwitchBot app.",
         "data": {
           "username": "E-mail address",
-          "password": "Password"
+          "password": "Password",
+          "keep_login": "Keep this login"
+        },
+        "data_description": {
+          "keep_login": "With it, new names from the SwitchBot app come by themselves, once a day. Home Assistant stores the password readable in its configuration and backups. Without it, the login is used once."
         }
       },
       "persons": {
         "title": "Whose are they?",
-        "description": "Choose a person or type a name, and select everything of that person. This replaces what was selected for them before; with nothing selected the person is forgotten.",
+        "description": "Choose a name, or type any other. It does not have to be someone in Home Assistant.",
         "data": {
-          "person": "Person",
+          "person": "Name"
+        }
+      },
+      "credentials": {
+        "title": "What does {person} open the door with?",
+        "description": "Select everything of {person}. What is of someone else has that name behind it, and moves when you select it. With nothing selected, {person} is forgotten.",
+        "data": {
           "credentials": "Fingerprints, codes, cards, faces and palms"
+        }
+      },
+      "linked": {
+        "title": "Saved",
+        "description": "It also counts for what was logged before.",
+        "menu_options": {
+          "persons": "Someone else",
+          "done": "Done"
         }
       },
       "reading": {

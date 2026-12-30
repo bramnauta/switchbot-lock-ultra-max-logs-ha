@@ -11,6 +11,9 @@ CONF_MODEL = "sensor_type"
 # In the options: whether it reads by itself, on unless switched off.
 CONF_AUTO_READ = "auto_read"
 
+# In the form for the login: whether to keep it. Only then the username and password are in the entry.
+CONF_KEEP_LOGIN = "keep_login"
+
 SERVICE_READ = "read"
 SERVICE_GET_OPENINGS = "get_openings"
 SERVICE_GET_CREDENTIALS = "get_credentials"

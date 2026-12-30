@@ -1,15 +1,22 @@
 """The names that were given in the SwitchBot app. They are in the account; the lock and the keypad know only numbers.
 
-This is what the app itself asks for. It is not documented, so it can stop working. The login is used once and not kept.
+This is what the app itself asks for. It is not documented, so it can stop working.
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import aiohttp
+import voluptuous as vol
 from switchbot.api_config import SWITCHBOT_APP_API_BASE_URL, SWITCHBOT_APP_CLIENT_ID
+
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+
+from .const import CONF_KEEP_LOGIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +30,19 @@ CATEGORIES = {
     "face": ("faceList", 0x06),
     "vein": ("veinList", 0x08),
 }
+
+
+LOGIN_SCHEMA = vol.Schema({
+    vol.Required(CONF_USERNAME): str,
+    vol.Required(CONF_PASSWORD): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+    vol.Required(CONF_KEEP_LOGIN, default=False): bool,
+})
+
+
+def with_login(data: Mapping[str, Any], login: Mapping[str, Any] | None) -> dict[str, Any]:
+    """What is in the entry with this login, or without any."""
+    kept = {key: value for key, value in data.items() if key not in (CONF_USERNAME, CONF_PASSWORD)}
+    return kept if login is None else {**kept, CONF_USERNAME: login[CONF_USERNAME], CONF_PASSWORD: login[CONF_PASSWORD]}
 
 
 class AccountError(Exception):

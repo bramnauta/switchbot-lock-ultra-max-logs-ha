@@ -1,12 +1,13 @@
 """Adding the lock: found over Bluetooth, with its key from the SwitchBot account, typed in, or from the official integration.
 
-The login is used once, to fetch the key, and is not kept.
+The login is kept only when asked, to fetch the names from the SwitchBot app again later.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from bleak.exc import BleakError
@@ -21,13 +22,14 @@ from switchbot import (
 import voluptuous as vol
 
 from homeassistant.components import bluetooth
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
-from .const import CONF_ENCRYPTION_KEY, CONF_KEY_ID, CONF_MODEL, DOMAIN, SWITCHBOT_DOMAIN
+from .account import LOGIN_SCHEMA, AccountError, LoginError, async_fetch_names, with_login
+from .const import CONF_ENCRYPTION_KEY, CONF_KEEP_LOGIN, CONF_KEY_ID, CONF_MODEL, DOMAIN, SWITCHBOT_DOMAIN
 from .options_flow import LockLogsOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,7 +88,7 @@ class SwitchbotLockUltraMaxLogsConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_menu(step_id="key", menu_options=["account", "manual"])
 
     async def async_step_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Log in to the SwitchBot account, only to fetch the key."""
+        """Log in to the SwitchBot account to fetch the key, and keep the login only when asked."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -101,13 +103,50 @@ class SwitchbotLockUltraMaxLogsConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.debug("SwitchBot did not give the key: %s", err)
                 errors["base"] = "no_key"
             else:
-                return self._create(key)
+                return self._create(key, user_input if user_input[CONF_KEEP_LOGIN] else None)
 
         return self.async_show_form(
             step_id="account",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Required(CONF_USERNAME): str, vol.Required(CONF_PASSWORD): SECRET}),
-                {CONF_USERNAME: (user_input or {}).get(CONF_USERNAME)},
+                LOGIN_SCHEMA,
+                {name: value for name, value in (user_input or {}).items() if name != CONF_PASSWORD},
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The login that was kept is refused."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Log in again, or stop keeping the login."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            try:
+                names = await async_fetch_names(
+                    async_get_clientsession(self.hass), user_input[CONF_USERNAME], user_input[CONF_PASSWORD], entry.data[CONF_ADDRESS]
+                )
+            except LoginError:
+                errors["base"] = "invalid_auth"
+            except AccountError as err:
+                _LOGGER.warning("SwitchBot did not give the names: %s", err)
+                errors["base"] = "no_names"
+            else:
+                self.hass.config_entries.async_update_entry(
+                    entry, data=with_login(entry.data, user_input if user_input[CONF_KEEP_LOGIN] else None)
+                )
+
+                if entry.state is ConfigEntryState.LOADED:
+                    await entry.runtime_data.async_add_names(names)
+
+                return self.async_abort(reason="reauth_successful")
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=self.add_suggested_values_to_schema(
+                LOGIN_SCHEMA, {CONF_USERNAME: (user_input or entry.data).get(CONF_USERNAME), CONF_KEEP_LOGIN: (user_input or {}).get(CONF_KEEP_LOGIN, True)}
             ),
             errors=errors,
         )
@@ -170,12 +209,10 @@ class SwitchbotLockUltraMaxLogsConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return None if valid else "invalid_key"
 
-    def _create(self, key: dict[str, Any]) -> ConfigFlowResult:
+    def _create(self, key: dict[str, Any], login: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_create_entry(
             title=self._locks[self._address],
-            data={
-                CONF_ADDRESS: self._address,
-                CONF_KEY_ID: key[CONF_KEY_ID],
-                CONF_ENCRYPTION_KEY: key[CONF_ENCRYPTION_KEY],
-            },
+            data=with_login(
+                {CONF_ADDRESS: self._address, CONF_KEY_ID: key[CONF_KEY_ID], CONF_ENCRYPTION_KEY: key[CONF_ENCRYPTION_KEY]}, login
+            ),
         )

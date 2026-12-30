@@ -18,10 +18,14 @@
       },
       "account": {
         "title": "Inloggen bij SwitchBot",
-        "description": "Met dit account wordt één keer de sleutel van het slot opgehaald. De inloggegevens worden niet bewaard. Log je in met Google of Apple, dan heeft je account misschien geen wachtwoord; vul de sleutel dan zelf in.",
+        "description": "Log in om de sleutel van het slot op te halen. Log je in met Google of Apple, dan heeft je account misschien geen wachtwoord; vul de sleutel dan zelf in.",
         "data": {
           "username": "E-mailadres",
-          "password": "Wachtwoord"
+          "password": "Wachtwoord",
+          "keep_login": "Deze login bewaren"
+        },
+        "data_description": {
+          "keep_login": "Dan komen nieuwe namen uit de SwitchBot-app vanzelf, één keer per dag. Home Assistant bewaart het wachtwoord leesbaar in zijn configuratie en back-ups. Zonder vinkje wordt de login één keer gebruikt."
         }
       },
       "manual": {
@@ -31,18 +35,32 @@
           "key_id": "Sleutel-ID",
           "encryption_key": "Sleutel"
         }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw inloggen bij SwitchBot",
+        "description": "SwitchBot weigerde de bewaarde login. Log opnieuw in, of haal het vinkje weg om zonder verder te gaan.",
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord",
+          "keep_login": "Deze login bewaren"
+        },
+        "data_description": {
+          "keep_login": "Dan komen nieuwe namen uit de SwitchBot-app vanzelf, één keer per dag. Home Assistant bewaart het wachtwoord leesbaar in zijn configuratie en back-ups. Zonder vinkje wordt de login één keer gebruikt."
+        }
       }
     },
     "error": {
       "invalid_auth": "Inloggen bij SwitchBot is niet gelukt. Controleer het e-mailadres en het wachtwoord.",
       "no_key": "SwitchBot gaf de sleutel niet. Is het slot van dit account? Probeer het anders later nog eens.",
       "invalid_key": "De sleutel klopt niet.",
-      "cannot_connect": "Het slot is niet bereikbaar via Bluetooth. Probeer het nog eens."
+      "cannot_connect": "Het slot is niet bereikbaar via Bluetooth. Probeer het nog eens.",
+      "no_names": "SwitchBot gaf geen namen. Hoort het keypad bij dit slot en dit account? Probeer het anders later nog eens."
     },
     "abort": {
       "no_lock": "Geen Lock Ultra Max gevonden via Bluetooth. Staat Bluetooth in Home Assistant aan (met actief scannen) en is het slot in de buurt?",
       "single_instance_allowed": "Het slot is al toegevoegd.",
-      "already_configured": "Het slot is al toegevoegd."
+      "already_configured": "Het slot is al toegevoegd.",
+      "reauth_successful": "Opnieuw ingelogd."
     }
   },
   "services": {
@@ -159,23 +177,42 @@
         "menu_options": {
           "account": "Namen ophalen bij SwitchBot",
           "persons": "Aangeven van wie ze zijn",
-          "reading": "Automatisch lezen"
+          "reading": "Automatisch lezen",
+          "forget_login": "SwitchBot-login vergeten"
         }
       },
       "account": {
         "title": "Inloggen bij SwitchBot",
-        "description": "Met dit account worden één keer de namen opgehaald van alles wat je keypad kent. De inloggegevens worden niet bewaard. Doe dit opnieuw als je in de SwitchBot-app iets toevoegt.",
+        "description": "Log in om de namen op te halen van alles wat je keypad kent. Bewaar je de login niet, doe dit dan opnieuw als je in de SwitchBot-app iets toevoegt.",
         "data": {
           "username": "E-mailadres",
-          "password": "Wachtwoord"
+          "password": "Wachtwoord",
+          "keep_login": "Deze login bewaren"
+        },
+        "data_description": {
+          "keep_login": "Dan komen nieuwe namen uit de SwitchBot-app vanzelf, één keer per dag. Home Assistant bewaart het wachtwoord leesbaar in zijn configuratie en back-ups. Zonder vinkje wordt de login één keer gebruikt."
         }
       },
       "persons": {
         "title": "Van wie zijn ze?",
-        "description": "Kies een persoon of typ een naam, en selecteer alles van die persoon. Dit vervangt wat er eerder was gekozen; zonder keuze wordt de persoon vergeten.",
+        "description": "Kies een naam of typ zelf een andere. Het hoeft niemand uit Home Assistant te zijn.",
         "data": {
-          "person": "Persoon",
+          "person": "Naam"
+        }
+      },
+      "credentials": {
+        "title": "Waarmee opent {person} de deur?",
+        "description": "Selecteer alles van {person}. Wat van iemand anders is heeft die naam erachter, en verhuist als je het selecteert. Selecteer je niets, dan wordt {person} vergeten.",
+        "data": {
           "credentials": "Vingerafdrukken, codes, kaarten, gezichten en handpalmen"
+        }
+      },
+      "linked": {
+        "title": "Opgeslagen",
+        "description": "Het geldt ook voor wat al eerder is gelogd.",
+        "menu_options": {
+          "persons": "Nog iemand",
+          "done": "Klaar"
         }
       },
       "reading": {

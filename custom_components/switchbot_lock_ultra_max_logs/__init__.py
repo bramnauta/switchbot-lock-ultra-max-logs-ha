@@ -19,14 +19,16 @@ from switchbot import SwitchbotLock, SwitchbotModel
 
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_ADDRESS, Platform
+from homeassistant.const import CONF_ADDRESS, CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
+from .account import AccountError, LoginError, async_fetch_names
 from .const import (
     CONF_AUTO_READ,
     CONF_ENCRYPTION_KEY,
@@ -82,6 +84,10 @@ START_SECONDS = 2 * 60
 # The clock of the lock can be some minutes off and then be put right, so a bit of what is known is read again.
 OVERLAP_SECONDS = 10 * 60
 
+# With a login that is kept: how often the names are fetched, and how soon again for something without a name.
+NAMES_SECONDS = 24 * 60 * 60
+NAMES_SOON_SECONDS = 60 * 60
+
 STORAGE_VERSION = 1
 
 MOST_OPENINGS = 20
@@ -97,6 +103,8 @@ class LogReader:
         self._entry = entry
         self._busy = asyncio.Lock()
         self._closed = False
+        self._names_asked: float | None = None
+        self._refused: tuple[str, str] | None = None
         self._store = _store_of(hass, entry)
         self._cancel_next: Callable[[], None] | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -238,7 +246,39 @@ class LogReader:
     async def async_add_names(self, names: dict[str, str]) -> None:
         """Keep what the SwitchBot app calls them. What is gone there still is in the log, so it keeps its name."""
         self.names = {**self.names, **names}
+        self._names_asked = time.time()
+        self._refused = None
         await self._save()
+
+    @callback
+    def _plan_names(self, nameless: bool) -> None:
+        """Fetch the names again, when the login is kept and it is time."""
+        data = self._entry.data
+
+        if self._closed or CONF_PASSWORD not in data:
+            return
+
+        login = (data[CONF_USERNAME], data[CONF_PASSWORD])
+        wait = NAMES_SOON_SECONDS if nameless else NAMES_SECONDS
+
+        # The same login would be refused again.
+        if login == self._refused or (self._names_asked is not None and time.time() - self._names_asked < wait):
+            return
+
+        self._names_asked = time.time()
+        # On its own: whoever asked for the reading does not have to wait for SwitchBot.
+        self._entry.async_create_background_task(self._hass, self._fetch_names(login), f"{DOMAIN} names")
+
+    async def _fetch_names(self, login: tuple[str, str]) -> None:
+        try:
+            names = await async_fetch_names(async_get_clientsession(self._hass), *login, self._entry.data[CONF_ADDRESS])
+        except LoginError:
+            self._refused = login
+            self._entry.async_start_reauth(self._hass)
+        except AccountError as err:
+            _LOGGER.warning("SwitchBot did not give the names: %s", err)
+        else:
+            await self.async_add_names(names)
 
     async def read(self, request_id: str | None = None, since: int | None = None) -> str | None:
         """Read what is new, and further back when asked. Returns what went wrong, or None.
@@ -286,6 +326,7 @@ class LogReader:
                     if (o["timestamp"] >= since if since is not None else (o["timestamp"], o["credential"]) not in known)
                 ]
                 tell("done", openings=told, complete=complete)
+                self._plan_names(any(key_of(o["credential"]) not in self.names for o in read))
                 return None
 
             self.async_plan(RETRY_SECONDS)

@@ -23,7 +23,7 @@ You need Bluetooth in Home Assistant (an adapter or a proxy that allows active c
 
 1. *Settings > Devices & services > Add integration > SwitchBot Lock Ultra Max Logs*, and choose the lock.
 2. Get its key, in one of two ways:
-   - **Log in to SwitchBot**: the login is used once to fetch the key, and is not kept. An account that signs in with Google or Apple may have no password.
+   - **Log in to SwitchBot**: the login is used once to fetch the key, unless you choose to keep it (see [Names and persons](#names-and-persons)). An account that signs in with Google or Apple may have no password.
    - **Enter the key yourself**: the key ID and encryption key, if you already have them. The lock is asked whether they are right.
 
 If the lock is in *SwitchBot Bluetooth* already, its key is copied from there and there is no second step. That integration stays connected with the lock; disable the lock there if the keypad suffers from it.
@@ -79,8 +79,9 @@ error: bluetooth      # or: lock, not_configured
 
 The lock knows only numbers. Choose *Configure* at the integration:
 
-- **Fetch the names from SwitchBot**: log in once to fetch the names you gave in the SwitchBot app, also of what was never used yet. The login is not kept, and the digits of codes are not either. Do it again when you add something in the app. This uses what the app itself uses, which is not documented, so it can stop working. It has not been confirmed with a real account yet.
-- **Say whose they are**: choose a person and select everything of that person. It also counts for what was logged before.
+- **Fetch the names from SwitchBot**: log in once to fetch the names you gave in the SwitchBot app, also of what was never used yet. The digits of codes are not kept. Do it again when you add something in the app, or choose *Keep this login*. This uses what the app itself uses, which is not documented, so it can stop working.
+- **Keep this login** is off unless you tick it. With it the names are fetched again by themselves after a reading: once a day, and at most once an hour when something without a name was read. Home Assistant stores the password readable in its configuration and backups, as it does for other integrations. When SwitchBot refuses it, Home Assistant asks you to log in again. *Forget the SwitchBot login* erases it and leaves the names.
+- **Say whose they are**: choose or type a name, and select everything of that person. It does not have to be someone in Home Assistant. For someone new, what is called after them in the SwitchBot app is selected already. It also counts for what was logged before.
 
 ### Everything that was read
 
