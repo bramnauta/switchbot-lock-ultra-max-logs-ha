@@ -29,7 +29,9 @@ If the lock is in *SwitchBot Bluetooth* already, its key is copied from there an
 
 ## Use
 
-Press the button *Read log* of the lock, for example in an automation. It reads what is new since the previous time, or a day back the first time:
+The sensor *Last opening* has the time of the last opening that was read. Its attributes tell the `kind` and `credential`, and the last twenty `openings`. It only changes when the log is read.
+
+To read it, press the button *Read log* of the lock, for example in an automation. It reads what is new since the previous time, or a day back the first time:
 
 ```yaml
 triggers:

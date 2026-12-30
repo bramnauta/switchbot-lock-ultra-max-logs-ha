@@ -66,6 +66,30 @@
       "read_log": {
         "name": "Logboek lezen"
       }
+    },
+    "sensor": {
+      "last_opening": {
+        "name": "Laatste opening",
+        "state_attributes": {
+          "kind": {
+            "name": "Soort",
+            "state": {
+              "pin": "Code",
+              "nfc": "Kaart",
+              "fingerprint": "Vingerafdruk",
+              "face": "Gezicht",
+              "palm": "Handpalm",
+              "unknown": "Onbekend"
+            }
+          },
+          "credential": {
+            "name": "Nummer"
+          },
+          "openings": {
+            "name": "Openingen"
+          }
+        }
+      }
     }
   },
   "exceptions": {

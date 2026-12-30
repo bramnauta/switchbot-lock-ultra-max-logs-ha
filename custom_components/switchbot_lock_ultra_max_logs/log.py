@@ -31,6 +31,8 @@ KIND_UNKNOWN = "unknown"
 
 RECORD_LENGTH = 14
 
+SAME_SECONDS = 10
+
 
 class LogError(Exception):
     """The lock did not answer the way it should."""
@@ -55,6 +57,19 @@ def record_of(answer: bytes | None) -> bytes | None:
 def time_of(record: bytes) -> int:
     """When it happened, as a Unix timestamp."""
     return int.from_bytes(record[:4], "big")
+
+
+def merged(openings: list[dict[str, Any]], more: list[dict[str, Any]], most: int) -> list[dict[str, Any]]:
+    """The newest openings of both, newest first. The lock can write one opening twice, a few seconds apart; the first one stays."""
+    result: list[dict[str, Any]] = []
+
+    for opening in sorted(openings + more, key=lambda o: o["timestamp"]):
+        if not any(
+            o["credential"] == opening["credential"] and opening["timestamp"] - o["timestamp"] <= SAME_SECONDS for o in result[-3:]
+        ):
+            result.append(opening)
+
+    return result[::-1][:most]
 
 
 def opening_of(record: bytes) -> dict[str, Any] | None:

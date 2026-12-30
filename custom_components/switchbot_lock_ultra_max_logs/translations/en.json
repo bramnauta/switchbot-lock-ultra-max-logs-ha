@@ -66,6 +66,30 @@
       "read_log": {
         "name": "Read log"
       }
+    },
+    "sensor": {
+      "last_opening": {
+        "name": "Last opening",
+        "state_attributes": {
+          "kind": {
+            "name": "Kind",
+            "state": {
+              "pin": "Code",
+              "nfc": "Card",
+              "fingerprint": "Fingerprint",
+              "face": "Face",
+              "palm": "Palm",
+              "unknown": "Unknown"
+            }
+          },
+          "credential": {
+            "name": "Credential"
+          },
+          "openings": {
+            "name": "Openings"
+          }
+        }
+      }
     }
   },
   "exceptions": {

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
@@ -17,7 +18,7 @@ from switchbot import SwitchbotLock, SwitchbotModel
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS, Platform
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
@@ -43,7 +44,7 @@ MAX_RECORDS = 1000
 # How far back the first reading goes when nobody says.
 FIRST_SECONDS = 24 * 60 * 60
 
-PLATFORMS = [Platform.BUTTON]
+PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
 
 
 class LogReader:
@@ -55,6 +56,13 @@ class LogReader:
         self._busy = asyncio.Lock()
         # The newest record seen, by the clock of the lock. Forgotten at a restart; then a day is read back.
         self._newest: int | None = None
+        self._listeners: list[Callable[[list[dict[str, Any]]], None]] = []
+
+    @callback
+    def async_listen(self, listener: Callable[[list[dict[str, Any]]], None]) -> Callable[[], None]:
+        """Hear what every reading found, whoever asked for it."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
 
     async def read(self, request_id: str | None = None, since: int | None = None) -> str | None:
         """Read back to a moment, or else to where the previous reading was. Returns what went wrong, or None."""
@@ -82,6 +90,9 @@ class LogReader:
                 # Not after someone asked for a moment of their own, or the next reading would skip what only they were told.
                 if since is None and complete and newest is not None:
                     self._newest = newest
+
+                for listener in self._listeners:
+                    listener(openings)
 
                 tell("done", openings=openings, complete=complete)
                 return None
@@ -112,14 +123,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LockLogsConfigEntry) -> bool:
-    """Only the button: the lock is left alone until someone asks."""
+    """Only a button and what it found: the lock is left alone until someone asks."""
     entry.runtime_data = LogReader(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LockLogsConfigEntry) -> bool:
-    """Take the button away."""
+    """Take the entities away."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
